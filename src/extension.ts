@@ -7,7 +7,7 @@ import { feedbackUrl, type FeedbackKind } from "./feedback";
 import { resolveClaudeExecutable } from "./claudeExecutable";
 
 export function activate(ctx: vscode.ExtensionContext): void {
-  const log = vscode.window.createOutputChannel("Claude Agent SDK", { log: true });
+  const log = vscode.window.createOutputChannel("Claude SDK Copilot", { log: true });
   ctx.subscriptions.push(log);
 
   // Dedicated empty directory so the agent never works in a user's project by accident.
@@ -15,7 +15,7 @@ export function activate(ctx: vscode.ExtensionContext): void {
   mkdirSync(workDir, { recursive: true });
 
   const provider = new ClaudeAgentProvider(workDir, log, () => {
-    const config = vscode.workspace.getConfiguration("claudeAgentLm");
+    const config = vscode.workspace.getConfiguration("claudeSdkCopilot");
     return {
       claudePath: resolveClaudeExecutable(
         config.get<string>("claudeExecutablePath", ""),
@@ -29,17 +29,17 @@ export function activate(ctx: vscode.ExtensionContext): void {
 
   ctx.subscriptions.push(
     provider,
-    vscode.lm.registerLanguageModelChatProvider("claude-agent-sdk", provider),
-    vscode.window.createTreeView("claudeAgentLmFeedback", {
+    vscode.lm.registerLanguageModelChatProvider("claude-sdk-copilot", provider),
+    vscode.window.createTreeView("claudeSdkCopilot.feedback", {
       treeDataProvider: new FeedbackTreeProvider(),
     }),
-    vscode.commands.registerCommand("claudeAgentLm.manage", () => log.show()),
-    vscode.commands.registerCommand("claudeAgentLm.refreshModels", () => {
+    vscode.commands.registerCommand("claudeSdkCopilot.manage", () => log.show()),
+    vscode.commands.registerCommand("claudeSdkCopilot.refreshModels", () => {
       provider.refreshModels();
       log.info("Model list refresh requested");
     }),
-    vscode.commands.registerCommand("claudeAgentLm.reportBug", () => reportFeedback(ctx, "bug")),
-    vscode.commands.registerCommand("claudeAgentLm.requestFeature", () => reportFeedback(ctx, "feature")),
+    vscode.commands.registerCommand("claudeSdkCopilot.reportBug", () => reportFeedback(ctx, "bug")),
+    vscode.commands.registerCommand("claudeSdkCopilot.requestFeature", () => reportFeedback(ctx, "feature")),
   );
 }
 

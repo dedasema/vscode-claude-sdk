@@ -1,18 +1,11 @@
 {
-  "name": "claude-agent-copilot-provider",
-  "displayName": "Claude Agent SDK for Copilot Chat",
+  "name": "claude-sdk-copilot",
+  "displayName": "Claude SDK Copilot",
   "description": "Adds Claude models backed by the Claude Agent SDK to the GitHub Copilot Chat model picker.",
-  "version": "0.1.2",
-  "publisher": "M1n",
+  "version": "0.2.0",
+  "publisher": "dedasema",
   "license": "MIT",
   "icon": "images/icon.png",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/M1n-74316D65/vscode-claude-sdk.git"
-  },
-  "bugs": {
-    "url": "https://github.com/M1n-74316D65/vscode-claude-sdk/issues"
-  },
   "engines": {
     "vscode": "^1.144.0"
   },
@@ -25,71 +18,87 @@
   "contributes": {
     "languageModelChatProviders": [
       {
-        "vendor": "claude-agent-sdk",
-        "displayName": "Claude Agent SDK",
-        "managementCommand": "claudeAgentLm.manage"
+        "vendor": "claude-sdk-copilot",
+        "displayName": "Claude SDK Copilot",
+        "managementCommand": "claudeSdkCopilot.manage"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "claudeAgentLmContainer",
-          "title": "Claude Agent SDK",
+          "id": "claudeSdkCopilot.container",
+          "title": "Claude SDK Copilot",
           "icon": "images/icon.svg"
         }
       ]
     },
     "views": {
-      "claudeAgentLmContainer": [
+      "claudeSdkCopilot.container": [
         {
-          "id": "claudeAgentLmFeedback",
+          "id": "claudeSdkCopilot.feedback",
           "name": "Feedback"
         }
       ]
     },
     "commands": [
       {
-        "command": "claudeAgentLm.manage",
-        "title": "Manage Claude Agent SDK",
-        "category": "Claude Agent SDK"
+        "command": "claudeSdkCopilot.manage",
+        "title": "Manage Claude SDK Copilot",
+        "category": "Claude SDK Copilot"
       },
       {
-        "command": "claudeAgentLm.refreshModels",
+        "command": "claudeSdkCopilot.refreshModels",
         "title": "Refresh Models",
-        "category": "Claude Agent SDK",
+        "category": "Claude SDK Copilot",
         "icon": "$(refresh)"
       },
       {
-        "command": "claudeAgentLm.reportBug",
+        "command": "claudeSdkCopilot.reportBug",
         "title": "Report a Bug",
-        "category": "Claude Agent SDK",
+        "category": "Claude SDK Copilot",
         "icon": "$(bug)"
       },
       {
-        "command": "claudeAgentLm.requestFeature",
+        "command": "claudeSdkCopilot.requestFeature",
         "title": "Request a Feature",
-        "category": "Claude Agent SDK",
+        "category": "Claude SDK Copilot",
         "icon": "$(lightbulb)"
+      },
+      {
+        "command": "claudeSdkCopilot.setApiKey",
+        "title": "Set API Key",
+        "category": "Claude SDK Copilot"
+      },
+      {
+        "command": "claudeSdkCopilot.clearApiKey",
+        "title": "Clear API Key",
+        "category": "Claude SDK Copilot"
+      },
+      {
+        "command": "claudeSdkCopilot.signIn",
+        "title": "Sign In to Subscription",
+        "category": "Claude SDK Copilot"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "claudeAgentLm.reportBug",
-          "when": "view == claudeAgentLmFeedback",
+          "command": "claudeSdkCopilot.reportBug",
+          "when": "view == claudeSdkCopilot.feedback",
           "group": "navigation"
         }
       ]
     },
     "configuration": {
-      "title": "Claude Agent SDK",
+      "title": "Claude SDK Copilot",
       "properties": {
-        "claudeAgentLm.claudeExecutablePath": {
+        "claudeSdkCopilot.claudeExecutablePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Absolute path to the Claude Code executable. Empty uses `claude` from PATH. Required when VS Code is started from a GUI that does not inherit your shell PATH."
+          "markdownDescription": "Absolute path to the Claude Code executable. Empty uses `claude` from PATH. Required when VS Code is started from a GUI that does not inherit your shell PATH.",
+          "scope": "machine"
         },
-        "claudeAgentLm.effort": {
+        "claudeSdkCopilot.effort": {
           "type": "string",
           "enum": [
             "",
@@ -109,6 +118,39 @@
           ],
           "default": "",
           "markdownDescription": "Reasoning effort for Claude models. Empty uses the model default. Unsupported levels fail the request."
+        },
+        "claudeSdkCopilot.accounts": {
+          "type": "array",
+          "scope": "machine",
+          "default": [],
+          "description": "Named Claude accounts selected manually in the model picker. Prefer API keys; subscription login is opt-in.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "auth"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^(?!default$)[a-z0-9-]{1,32}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "auth": {
+                "type": "string",
+                "enum": [
+                  "apiKey",
+                  "subscription"
+                ],
+                "default": "apiKey"
+              }
+            }
+          }
         }
       }
     }
@@ -117,7 +159,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "bun test test",
-    "package": "npm run bundle && vsce package --out artifacts/vsix/claude-agent-copilot-provider-$npm_package_version.vsix",
+    "package": "npm run bundle && vsce package --out artifacts/vsix/claude-sdk-copilot-$npm_package_version.vsix",
     "bundle": "bun build.mjs"
   },
   "dependencies": {
@@ -139,5 +181,10 @@
     "language model",
     "agent sdk"
   ],
-  "homepage": "https://github.com/M1n-74316D65/vscode-claude-sdk#readme"
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  }
 }

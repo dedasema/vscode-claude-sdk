@@ -50,7 +50,7 @@ export function resolveClaudeExecutable(
     fallbackLocations(platform, { localAppData: env.localAppData, home: env.home ?? os.homedir() }).find(isFile);
   if (!found) {
     throw new Error(
-      "Claude Code executable not found. Install Claude Code (winget install Anthropic.ClaudeCode on Windows) or set claudeAgentLm.claudeExecutablePath.",
+      "Claude Code executable not found. Install Claude Code (winget install Anthropic.ClaudeCode on Windows) or set claudeSdkCopilot.claudeExecutablePath.",
     );
   }
   return found;

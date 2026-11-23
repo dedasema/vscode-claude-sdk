@@ -5,7 +5,7 @@ Adds Claude models (Sonnet, Opus, Haiku) backed by the Claude Agent SDK to the G
 ## Requirements
 
 - VS Code 1.144.0 or newer with GitHub Copilot Chat.
-- Claude Code installed and logged in. The extension does not bundle Claude Code. Found via `claude` on PATH, then `%LOCALAPPDATA%\Microsoft\WinGet\Links\claude.exe` and `~/.local/bin/claude(.exe)`. Windows: `winget install Anthropic.ClaudeCode`. Or set `claudeAgentLm.claudeExecutablePath`.
+- Claude Code installed and logged in. The extension does not bundle Claude Code. Found via `claude` on PATH, then `%LOCALAPPDATA%\Microsoft\WinGet\Links\claude.exe` and `~/.local/bin/claude(.exe)`. Windows: `winget install Anthropic.ClaudeCode`. Or set `claudeSdkCopilot.claudeExecutablePath`.
 - Authentication: Claude Code login, or `ANTHROPIC_API_KEY` in the environment that starts VS Code.
 
 ## Usage
@@ -17,7 +17,7 @@ Models: Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 (1M input, 128K output). Image in
 
 Requests run without Claude Code's built-in tools (Read, Bash, Edit) and load no project or user settings files. Only tools supplied by Copilot can be called.
 
-Setting `claudeAgentLm.effort` sets reasoning effort; empty uses the model default.
+Setting `claudeSdkCopilot.effort` sets reasoning effort; empty uses the model default.
 
 ## Feedback
 
@@ -26,3 +26,7 @@ Use the **Claude Agent SDK** activity bar view, or run `Claude Agent SDK: Report
 ## Privacy
 
 Chat messages are sent to Anthropic through the Claude Agent SDK. No telemetry is collected by this extension.
+
+## Credits
+
+Based on `M1n-74316D65/vscode-claude-sdk` (MIT). See [LICENSE](LICENSE) for both copyright notices.

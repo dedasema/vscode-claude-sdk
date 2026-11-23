@@ -61,6 +61,6 @@ describe("resolveClaudeExecutable", () => {
 
   test("throws actionable error when nothing found", () => {
     const home = mkdtempSync(path.join(os.tmpdir(), "claude-empty-"));
-    expect(() => resolveClaudeExecutable("", "/nonexistent", "darwin", { home })).toThrow("claudeAgentLm.claudeExecutablePath");
+    expect(() => resolveClaudeExecutable("", "/nonexistent", "darwin", { home })).toThrow("claudeSdkCopilot.claudeExecutablePath");
   });
 });

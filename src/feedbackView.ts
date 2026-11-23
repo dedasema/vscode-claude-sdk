@@ -16,8 +16,8 @@ export class FeedbackTreeProvider implements vscode.TreeDataProvider<FeedbackIte
 
   getChildren(): FeedbackItem[] {
     return [
-      new FeedbackItem("Report a bug", "claudeAgentLm.reportBug", "bug"),
-      new FeedbackItem("Request a feature", "claudeAgentLm.requestFeature", "lightbulb"),
+      new FeedbackItem("Report a bug", "claudeSdkCopilot.reportBug", "bug"),
+      new FeedbackItem("Request a feature", "claudeSdkCopilot.requestFeature", "lightbulb"),
     ];
   }
 }
