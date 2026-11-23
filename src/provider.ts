@@ -4,6 +4,7 @@ import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk" with { "res
 import { LIMITS, MODELS } from "./models";
 import { toTurn } from "./convert";
 import { toShape } from "./schema";
+import { buildQueryOptions } from "./queryOptions";
 import { estimateTokens, renderTranscript, type Turn } from "./transcript";
 
 export interface ProviderSettings {
@@ -79,25 +80,17 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
     try {
       for await (const msg of sdk.query({
         prompt,
-        options: {
+        options: buildQueryOptions({
           model: model.id,
-          pathToClaudeCodeExecutable: settings.claudePath,
+          claudePath: settings.claudePath,
           cwd: this.workDir,
-          tools: [], // no built-in Read/Bash/Edit; only Copilot tools below
-          settingSources: [], // isolate from user and project settings files
-          ...(settings.effort ? { effort: settings.effort as "low" } : {}),
-          ...(requireTool ? { systemPrompt: "You must call one of the provided tools before answering." } : {}),
-          ...(sdkTools.length > 0
-            ? {
-                mcpServers: { copilot: sdk.createSdkMcpServer({ name: "copilot", tools: sdkTools }) },
-                allowedTools: copilotTools.map((t) => `mcp__copilot__${t.name}`),
-                maxTurns: 2,
-              }
-            : { maxTurns: 1 }),
-          includePartialMessages: true,
+          effort: settings.effort,
+          requireTool,
+          toolNames: copilotTools.map((t) => t.name),
+          server: sdkTools.length ? sdk.createSdkMcpServer({ name: "copilot", tools: sdkTools }) : undefined,
           abortController,
-          env: { ...process.env }, // custom env replaces the subprocess env; keep PATH and any ANTHROPIC_API_KEY
-        },
+          env: { ...process.env },
+        }),
       })) {
         if (msg.type === "stream_event" && msg.event.type === "content_block_delta" && msg.event.delta.type === "text_delta") {
           progress.report(new vscode.LanguageModelTextPart(msg.event.delta.text));
