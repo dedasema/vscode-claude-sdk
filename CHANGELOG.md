@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Separate local extension identity for side-by-side use.
+- Manual Claude account selection with named API-key and opt-in subscription accounts.
+- Machine-only account and CLI settings, workspace trust restrictions, and Copilot-only query tools.
+
 ## 0.1.2
 
 - New extension icon and activity bar icon.

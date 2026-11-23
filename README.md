@@ -1,32 +1,48 @@
-# Claude Agent SDK for Copilot Chat
+# Claude SDK Copilot
 
-Adds Claude models (Sonnet, Opus, Haiku) backed by the Claude Agent SDK to the GitHub Copilot Chat model picker.
+Adds Claude Opus, Sonnet, and Haiku to the GitHub Copilot Chat model picker. This local fork can coexist with the original extension. Choose the account and model together in the picker: **the extension never switches accounts automatically**, even on rate limits or authentication errors.
 
-## Requirements
+## Get started with an API key
 
-- VS Code 1.144.0 or newer with GitHub Copilot Chat.
-- Claude Code installed and logged in. The extension does not bundle Claude Code. Found via `claude` on PATH, then `%LOCALAPPDATA%\Microsoft\WinGet\Links\claude.exe` and `~/.local/bin/claude(.exe)`. Windows: `winget install Anthropic.ClaudeCode`. Or set `claudeSdkCopilot.claudeExecutablePath`.
-- Authentication: Claude Code login, or `ANTHROPIC_API_KEY` in the environment that starts VS Code.
+1. Install VS Code 1.144.0 or newer, GitHub Copilot Chat, and the official Claude Code CLI. On Windows: `winget install Anthropic.ClaudeCode`.
+2. Add a named account to your **User** `settings.json`. Use an API key unless you explicitly want subscription sign-in:
 
-## Usage
+   ```json
+   {
+     "claudeSdkCopilot.accounts": [
+       { "id": "work", "label": "Work", "auth": "apiKey" }
+     ]
+   }
+   ```
 
-1. Open the Copilot Chat model picker and choose **Manage Models…**, then **Claude Agent SDK**.
-2. Select a Claude model.
+3. Run **Claude SDK Copilot: Set API Key** and choose **Work**. Enter the key in the password prompt; don't put keys in `settings.json`.
+4. In Copilot Chat, enable **Claude SDK Copilot** under **Manage Models…** and pick **Claude Sonnet 5.5 · Work**. Select another entry yourself to change accounts.
 
-Models: Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 (1M input, 128K output). Image input and Copilot tool calling are supported.
+Account IDs must be unique, 1–32 lowercase letters, digits or hyphens, and cannot be `default`. On Windows, avoid reserved filenames such as `con` and `nul`. Invalid entries are skipped with a warning in the **Claude SDK Copilot** output channel.
 
-Requests run without Claude Code's built-in tools (Read, Bash, Edit) and load no project or user settings files. Only tools supplied by Copilot can be called.
+## Account types and commands
 
-Setting `claudeSdkCopilot.effort` sets reasoning effort; empty uses the model default.
+| Account | How it authenticates |
+| --- | --- |
+| Named `apiKey` (recommended) | Reads only that account's key from VS Code SecretStorage. A missing key fails the request. Use **Set API Key** or **Clear API Key** to manage it. |
+| Named `subscription` (opt-in) | Add an account with `"auth": "subscription"`, then run **Claude SDK Copilot: Sign In to Subscription** and select it. A terminal runs the official `claude auth login` for that account. The extension does not read tokens. |
+| Implicit `default` | Keeps the original unprefixed model IDs and inherits the environment and Claude configuration. To use an API key here, set `ANTHROPIC_API_KEY` in the environment that starts VS Code. |
 
-## Feedback
+Account settings and key changes refresh the picker automatically. You can also run **Claude SDK Copilot: Refresh Models**. Named model IDs are `<account>/<model>`; their picker names include the account label.
 
-Use the **Claude Agent SDK** activity bar view, or run `Claude Agent SDK: Report a Bug` / `Request a Feature` from the Command Palette. The extension shows the exact metadata it will send (extension version, VS Code version, platform) before opening the issue form.
+The extension finds `claude` on PATH, then checks the WinGet links directory (Windows) and `~/.local/bin`. If needed, set `claudeSdkCopilot.claudeExecutablePath` to the absolute path of the official CLI. Set `claudeSdkCopilot.effort` to adjust reasoning effort; empty uses the model default.
 
-## Privacy
+## Security and privacy
 
-Chat messages are sent to Anthropic through the Claude Agent SDK. No telemetry is collected by this extension.
+- Account and executable settings are machine-scoped; a project's `.vscode/settings.json` cannot change either. The extension does not run in untrusted or virtual workspaces.
+- Named accounts drop inherited `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, and `CLAUDE_CONFIG_DIR` (case-insensitively). Each uses its own `CLAUDE_CONFIG_DIR` under the extension's global storage. The extension never opens Claude credential files.
+- Queries start in a dedicated directory outside the project. Built-in Claude tools and user/project settings sources are disabled; strict MCP configuration exposes only the current Copilot tools. Copilot runs those tools itself, preserving its Keep/Undo workflow.
+- Chat messages go to Anthropic through the Claude Agent SDK. This extension collects no telemetry. This fork has no configured feedback destination.
+
+## Local development
+
+Run `bun test test`, `./node_modules/.bin/tsc -p ./ --noEmit`, and `bun build.mjs` to check the extension offline. Run `npm run package` to build a VSIX in `artifacts/vsix/`; this does not publish it.
 
 ## Credits
 
-Based on `M1n-74316D65/vscode-claude-sdk` (MIT). See [LICENSE](LICENSE) for both copyright notices.
+Based on `M1n-74316D65/vscode-claude-sdk` (MIT). See the `LICENSE` file for both copyright notices.

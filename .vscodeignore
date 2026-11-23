@@ -12,3 +12,6 @@ bun.lock
 node_modules/**
 build.mjs
 images/icon-src.svg
+
+odd/**
+.atl/**

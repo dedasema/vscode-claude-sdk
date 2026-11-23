@@ -159,7 +159,7 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "bun test test",
-    "package": "npm run bundle && vsce package --out artifacts/vsix/claude-sdk-copilot-$npm_package_version.vsix",
+    "package": "npm run bundle && node -e \"require('node:fs').mkdirSync('artifacts/vsix', { recursive: true })\" && vsce package --no-dependencies --allow-missing-repository --out artifacts/vsix",
     "bundle": "bun build.mjs"
   },
   "dependencies": {
