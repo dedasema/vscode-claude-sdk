@@ -95,7 +95,7 @@
         "claudeSdkCopilot.claudeExecutablePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Absolute path to the Claude Code executable. Empty uses `claude` from PATH. Required when VS Code is started from a GUI that does not inherit your shell PATH.",
+          "markdownDescription": "Absolute path to the official Claude Code executable. When empty, checks PATH, then WinGet Links (Windows) and ~/.local/bin.",
           "scope": "machine"
         },
         "claudeSdkCopilot.effort": {

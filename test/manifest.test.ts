@@ -37,3 +37,11 @@ describe("manifest hardening", () => {
     }
   });
 });
+
+test("executable setting help describes the fallback locations", () => {
+  const help = manifest.contributes.configuration.properties["claudeSdkCopilot.claudeExecutablePath"].markdownDescription;
+  expect(help).toContain("PATH");
+  expect(help).toContain("WinGet");
+  expect(help).toContain("~/.local/bin");
+  expect(help).not.toMatch(/required when .*PATH/i);
+});
