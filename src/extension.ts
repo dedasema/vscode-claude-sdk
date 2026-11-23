@@ -4,6 +4,8 @@ import * as path from "node:path";
 import { ClaudeAgentProvider } from "./provider";
 import { FeedbackTreeProvider } from "./feedbackView";
 import { feedbackUrl, type FeedbackKind } from "./feedback";
+import { accountDirectory, accountEnvironment, API_KEY_PREFIX, parseAccounts } from "./accounts";
+import { createAccountCommands } from "./accountCommands";
 import { resolveClaudeExecutable } from "./claudeExecutable";
 
 export function activate(ctx: vscode.ExtensionContext): void {
@@ -11,24 +13,59 @@ export function activate(ctx: vscode.ExtensionContext): void {
   ctx.subscriptions.push(log);
 
   // Dedicated empty directory so the agent never works in a user's project by accident.
-  const workDir = path.join(ctx.globalStorageUri.fsPath, "agent-cwd");
+  const storage = ctx.globalStorageUri.fsPath;
+  const workDir = path.join(storage, "agent-cwd");
   mkdirSync(workDir, { recursive: true });
 
-  const provider = new ClaudeAgentProvider(workDir, log, () => {
-    const config = vscode.workspace.getConfiguration("claudeSdkCopilot");
-    return {
-      claudePath: resolveClaudeExecutable(
-        config.get<string>("claudeExecutablePath", ""),
-        process.env.PATH,
-        process.platform,
-        { localAppData: process.env.LOCALAPPDATA },
-      ),
-      effort: config.get<string>("effort", ""),
-    };
+  const config = () => vscode.workspace.getConfiguration("claudeSdkCopilot");
+  const readAccounts = () => parseAccounts(config().get<unknown>("accounts", []), (message) => log.warn(message));
+  let accounts = readAccounts();
+  const executable = () => resolveClaudeExecutable(
+    config().get<string>("claudeExecutablePath", ""),
+    process.env.PATH,
+    process.platform,
+    { localAppData: process.env.LOCALAPPDATA },
+  );
+  const provider = new ClaudeAgentProvider(workDir, log, () => ({
+    claudePath: executable(),
+    effort: config().get<string>("effort", ""),
+  }), () => accounts, async (account) => {
+    const env = await accountEnvironment(account, process.env, storage, (key) => ctx.secrets.get(key));
+    if (account.auth !== "inherited") mkdirSync(accountDirectory(storage, account), { recursive: true, mode: 0o700 });
+    return env;
+  });
+  const accountCommands = createAccountCommands({
+    accounts: () => accounts,
+    pick: async (choices) => (await vscode.window.showQuickPick(
+      choices.map((account) => ({ label: account.label, description: account.id, account })),
+      { placeHolder: "Choose a Claude account" },
+    ))?.account,
+    promptForKey: () => vscode.window.showInputBox({ prompt: "Anthropic API key", password: true, ignoreFocusOut: true }),
+    store: (key, value) => ctx.secrets.store(key, value),
+    remove: (key) => ctx.secrets.delete(key),
+    notify: (message) => { void vscode.window.showInformationMessage(message); },
+    makeDirectory: (directory) => { mkdirSync(directory, { recursive: true, mode: 0o700 }); },
+    openTerminal: (options) => vscode.window.createTerminal(options).show(),
+    storage,
+    cwd: workDir,
+    executable,
+    inherited: () => process.env,
   });
 
   ctx.subscriptions.push(
     provider,
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("claudeSdkCopilot.accounts")) {
+        accounts = readAccounts();
+        provider.refreshModels();
+      }
+    }),
+    ctx.secrets.onDidChange(({ key }) => {
+      if (key.startsWith(API_KEY_PREFIX)) provider.refreshModels();
+    }),
+    vscode.commands.registerCommand("claudeSdkCopilot.setApiKey", accountCommands.setApiKey),
+    vscode.commands.registerCommand("claudeSdkCopilot.clearApiKey", accountCommands.clearApiKey),
+    vscode.commands.registerCommand("claudeSdkCopilot.signIn", accountCommands.signIn),
     vscode.lm.registerLanguageModelChatProvider("claude-sdk-copilot", provider),
     vscode.window.createTreeView("claudeSdkCopilot.feedback", {
       treeDataProvider: new FeedbackTreeProvider(),

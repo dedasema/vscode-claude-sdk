@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
 import { randomUUID } from "node:crypto";
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk" with { "resolution-mode": "import" };
-import { LIMITS, MODELS } from "./models";
+import { LIMITS, listAccountModels, resolveAccountModel } from "./models";
+import type { Account } from "./accounts";
 import { toTurn } from "./convert";
 import { toShape } from "./schema";
 import { buildQueryOptions } from "./queryOptions";
@@ -29,6 +30,8 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
     private readonly workDir: string,
     private readonly log: vscode.LogOutputChannel,
     private readonly settings: () => ProviderSettings,
+    private readonly accounts: () => readonly Account[],
+    private readonly environment: (account: Account) => Promise<NodeJS.ProcessEnv>,
   ) {}
 
   refreshModels(): void {
@@ -40,13 +43,13 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
   }
 
   async provideLanguageModelChatInformation(): Promise<vscode.LanguageModelChatInformation[]> {
-    return MODELS.map((m) => ({
+    return listAccountModels(this.accounts()).map((m) => ({
       id: m.id,
       name: m.name,
       family: "claude",
       version: "5.5",
       tooltip: m.tooltip,
-      detail: "Claude Agent SDK",
+      detail: m.id.includes("/") ? `Claude Agent SDK · ${m.id.split("/")[0]}` : "Claude Agent SDK",
       maxInputTokens: LIMITS.maxInputTokens,
       maxOutputTokens: LIMITS.maxOutputTokens,
       capabilities: { toolCalling: true, imageInput: true },
@@ -60,6 +63,8 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
     progress: vscode.Progress<vscode.LanguageModelResponsePart>,
     token: vscode.CancellationToken,
   ): Promise<void> {
+    const { account, modelId } = resolveAccountModel(model.id, this.accounts());
+    const env = await this.environment(account);
     const settings = this.settings();
     const prompt = buildPrompt(messages.map(toTurn));
 
@@ -81,7 +86,7 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
       for await (const msg of sdk.query({
         prompt,
         options: buildQueryOptions({
-          model: model.id,
+          model: modelId,
           claudePath: settings.claudePath,
           cwd: this.workDir,
           effort: settings.effort,
@@ -89,7 +94,7 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
           toolNames: copilotTools.map((t) => t.name),
           server: sdkTools.length ? sdk.createSdkMcpServer({ name: "copilot", tools: sdkTools }) : undefined,
           abortController,
-          env: { ...process.env },
+          env,
         }),
       })) {
         if (msg.type === "stream_event" && msg.event.type === "content_block_delta" && msg.event.delta.type === "text_delta") {
