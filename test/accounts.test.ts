@@ -19,7 +19,7 @@ test("validates entries, logs invalid indexes without values, and adds implicit 
 test("preserves bare ids, labels named models and never resolves an unknown account to default", () => {
   const accounts = parseAccounts([api, subscription]);
   const items = listAccountModels(accounts);
-  expect(items).toHaveLength(9);
+  expect(items).toHaveLength(36); // 3 accounts × 3 models × (default + 3 efforts)
   expect(items.map((item) => item.id)).toContain("claude-sonnet-5-5");
   expect(items.find((item) => item.id === "work/claude-sonnet-5-5")?.name).toBe("Claude Sonnet 5.5 · Work");
   expect(resolveAccountModel("work/claude-sonnet-5-5", accounts)).toEqual({ account: api, modelId: "claude-sonnet-5-5" });
@@ -47,4 +47,17 @@ test("subscription strips inherited auth case-insensitively and never looks up a
   const get = mock(async () => "key");
   expect(await accountEnvironment(subscription, inherited, "/storage", get)).toEqual({ PATH: "/fake", CLAUDE_CONFIG_DIR: path.join("/storage", "accounts", "personal") });
   expect(get).not.toHaveBeenCalled();
+});
+test("effort variants are visible picker entries and resolve with their effort", () => {
+  const accounts = parseAccounts([api]);
+  const items = listAccountModels(accounts);
+  const ids = items.map((item) => item.id);
+  for (const id of ["claude-sonnet-5-5", "claude-sonnet-5-5/high", "work/claude-sonnet-5-5", "work/claude-sonnet-5-5/low"]) expect(ids).toContain(id);
+  expect(items.find((item) => item.id === "claude-sonnet-5-5/high")?.name).toBe("Claude Sonnet 5.5 · High");
+  expect(items.find((item) => item.id === "work/claude-sonnet-5-5/high")?.name).toBe("Claude Sonnet 5.5 · High · Work");
+  expect(resolveAccountModel("claude-sonnet-5-5/high", accounts)).toEqual({ account: accounts[0], modelId: "claude-sonnet-5-5", effort: "high" });
+  expect(resolveAccountModel("work/claude-sonnet-5-5/low", accounts)).toEqual({ account: api, modelId: "claude-sonnet-5-5", effort: "low" });
+  expect(resolveAccountModel("claude-sonnet-5-5", accounts).effort).toBeUndefined();
+  expect(() => resolveAccountModel("claude-sonnet-5-5/turbo", accounts)).toThrow();
+  expect(() => resolveAccountModel("default/claude-sonnet-5-5/high", accounts)).toThrow();
 });

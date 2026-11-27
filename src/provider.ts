@@ -63,7 +63,7 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
     progress: vscode.Progress<vscode.LanguageModelResponsePart>,
     token: vscode.CancellationToken,
   ): Promise<void> {
-    const { account, modelId } = resolveAccountModel(model.id, this.accounts());
+    const { account, modelId, effort } = resolveAccountModel(model.id, this.accounts());
     const env = await this.environment(account);
     const settings = this.settings();
     const prompt = buildPrompt(messages.map(toTurn));
@@ -89,7 +89,7 @@ export class ClaudeAgentProvider implements vscode.LanguageModelChatProvider {
           model: modelId,
           claudePath: settings.claudePath,
           cwd: this.workDir,
-          effort: settings.effort,
+          effort: effort ?? settings.effort,
           requireTool,
           toolNames: copilotTools.map((t) => t.name),
           server: sdkTools.length ? sdk.createSdkMcpServer({ name: "copilot", tools: sdkTools }) : undefined,
