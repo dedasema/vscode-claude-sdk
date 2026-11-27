@@ -2,23 +2,16 @@
 
 Adds Claude Opus, Sonnet, and Haiku to the GitHub Copilot Chat model picker. This local fork can coexist with the original extension. Choose the account and model together in the picker: **the extension never switches accounts automatically**, even on rate limits or authentication errors.
 
-## Get started with an API key
+## Add an account without editing JSON
 
 1. Install VS Code 1.144.0 or newer, GitHub Copilot Chat, and the official Claude Code CLI. On Windows: `winget install Anthropic.ClaudeCode`.
-2. Add a named account to your **User** `settings.json`. Use an API key unless you explicitly want subscription sign-in:
+2. Open **Claude SDK Copilot: Manage Accounts** from the Command Palette (or the provider action in **Manage Models…**). Choose **Add Account…** and enter the label you want to see in Copilot. The extension creates the ID for you.
+3. Choose **API Key (recommended)** and enter the key in the password prompt, or explicitly choose **Claude Subscription** and finish the official login in the terminal that opens.
+4. In Copilot Chat, enable **Claude SDK Copilot** under **Manage Models…** and pick a model with your account label. To switch accounts, select another labeled model yourself.
 
-   ```json
-   {
-     "claudeSdkCopilot.accounts": [
-       { "id": "work", "label": "Work", "auth": "apiKey" }
-     ]
-   }
-   ```
+The same menu lets you set or clear a key and sign in again. Menu-created profiles are stored independently in local VS Code extension storage. They do not sync across installations. Existing accounts in your User `settings.json` keep their IDs, credentials, and machine-scoped Settings Sync behavior (excluded by default). Don't put keys in `settings.json`.
 
-3. Run **Claude SDK Copilot: Set API Key** and choose **Work**. Enter the key in the password prompt; don't put keys in `settings.json`.
-4. In Copilot Chat, enable **Claude SDK Copilot** under **Manage Models…** and pick **Claude Sonnet 5.5 · Work**. Select another entry yourself to change accounts.
-
-Account IDs must be unique, 1–32 lowercase letters, digits or hyphens, and cannot be `default`. On Windows, avoid reserved filenames such as `con` and `nul`. Invalid entries are skipped with a warning in the **Claude SDK Copilot** output channel.
+If you edit accounts manually, account IDs must be unique, 1–32 lowercase letters, digits or hyphens, and cannot be `default`. On Windows, avoid reserved filenames such as `con` and `nul`. Invalid entries are skipped with a warning in the **Claude SDK Copilot** output channel.
 
 ## Account types and commands
 

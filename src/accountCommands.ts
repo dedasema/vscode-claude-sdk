@@ -26,6 +26,19 @@ export function createAccountCommands(host: Host) {
     return host.pick(accounts);
   }
 
+  function signInAccount(account: NamedAccount): void {
+    const executable = host.executable();
+    host.makeDirectory(accountDirectory(host.storage, account));
+    host.openTerminal({
+      name: `Claude Login: ${account.label}`,
+      shellPath: executable,
+      shellArgs: ["auth", "login"],
+      cwd: host.cwd,
+      strictEnv: true,
+      env: namedAccountEnvironment(account, host.inherited(), host.storage),
+    });
+  }
+
   return {
     async setApiKey() {
       const account = await choose("apiKey");
@@ -40,16 +53,8 @@ export function createAccountCommands(host: Host) {
     async signIn() {
       const account = await choose("subscription");
       if (!account) return;
-      const executable = host.executable();
-      host.makeDirectory(accountDirectory(host.storage, account));
-      host.openTerminal({
-        name: `Claude Login: ${account.label}`,
-        shellPath: executable,
-        shellArgs: ["auth", "login"],
-        cwd: host.cwd,
-        strictEnv: true,
-        env: namedAccountEnvironment(account, host.inherited(), host.storage),
-      });
+      signInAccount(account);
     },
+    signInAccount,
   };
 }

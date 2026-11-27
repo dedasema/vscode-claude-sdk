@@ -4,7 +4,8 @@ import * as path from "node:path";
 import { ClaudeAgentProvider } from "./provider";
 import { FeedbackTreeProvider } from "./feedbackView";
 import { feedbackUrl, type FeedbackKind } from "./feedback";
-import { accountDirectory, accountEnvironment, API_KEY_PREFIX, parseAccounts } from "./accounts";
+import { accountDirectory, accountEnvironment, accountSecretKey, API_KEY_PREFIX, parseAccounts } from "./accounts";
+import { addAccount, generateAccountId, readManagedAccounts, saveManagedAccount } from "./addAccount";
 import { createAccountCommands } from "./accountCommands";
 import { resolveClaudeExecutable } from "./claudeExecutable";
 
@@ -18,7 +19,24 @@ export function activate(ctx: vscode.ExtensionContext): void {
   mkdirSync(workDir, { recursive: true });
 
   const config = () => vscode.workspace.getConfiguration("claudeSdkCopilot");
-  const readAccounts = () => parseAccounts(config().get<unknown>("accounts", []), (message) => log.warn(message));
+  const profiles = path.join(storage, "account-profiles");
+  const warn = (message: string) => log.warn(message);
+  const readConfiguredAccounts = () => parseAccounts(config().get<unknown>("accounts", []), warn);
+  let configured = readConfiguredAccounts();
+  const readAccounts = () => {
+    const ids = new Set(configured.map(({ id }) => id));
+    try {
+      return [...configured, ...parseAccounts(readManagedAccounts(profiles, warn), warn).filter(({ id }) => !ids.has(id))];
+    } catch {
+      warn("Could not read local account profiles. Showing accounts from User settings only.");
+      return configured;
+    }
+  };
+  try {
+    mkdirSync(profiles, { recursive: true, mode: 0o700 });
+  } catch {
+    // Manual accounts still work; adding a local account reports storage errors.
+  }
   let accounts = readAccounts();
   const executable = () => resolveClaudeExecutable(
     config().get<string>("claudeExecutablePath", ""),
@@ -34,13 +52,14 @@ export function activate(ctx: vscode.ExtensionContext): void {
     if (account.auth !== "inherited") mkdirSync(accountDirectory(storage, account), { recursive: true, mode: 0o700 });
     return env;
   });
+  const promptForKey = () => vscode.window.showInputBox({ prompt: "Anthropic API key", password: true, ignoreFocusOut: true });
   const accountCommands = createAccountCommands({
     accounts: () => accounts,
     pick: async (choices) => (await vscode.window.showQuickPick(
       choices.map((account) => ({ label: account.label, description: account.id, account })),
       { placeHolder: "Choose a Claude account" },
     ))?.account,
-    promptForKey: () => vscode.window.showInputBox({ prompt: "Anthropic API key", password: true, ignoreFocusOut: true }),
+    promptForKey,
     store: (key, value) => ctx.secrets.store(key, value),
     remove: (key) => ctx.secrets.delete(key),
     notify: (message) => { void vscode.window.showInformationMessage(message); },
@@ -52,12 +71,71 @@ export function activate(ctx: vscode.ExtensionContext): void {
     inherited: () => process.env,
   });
 
+  const refreshAccounts = () => {
+    accounts = readAccounts();
+    provider.refreshModels();
+  };
+  try {
+    for (const pattern of ["*.json", "*.profile/record.json"]) {
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(profiles, pattern));
+      ctx.subscriptions.push(watcher, watcher.onDidCreate(refreshAccounts));
+    }
+    refreshAccounts();
+  } catch {
+    warn("Could not monitor local account profiles. Use Refresh Models to reload them manually.");
+  }
+  let managing = false;
+  // Refresh only after the credential step, so a new account is never offered without its key.
+  const addAccountFromMenu = async (): Promise<void> => {
+    try {
+      await addAccount({
+        label: () => vscode.window.showInputBox({ prompt: "Account name shown in Copilot", validateInput: (value) => value.trim() ? undefined : "Enter an account name." }),
+        id: generateAccountId,
+        auth: async () => (await vscode.window.showQuickPick([
+          { label: "API Key (recommended)", auth: "apiKey" as const },
+          { label: "Claude Subscription", auth: "subscription" as const },
+        ], { placeHolder: "Choose how this account signs in" }))?.auth,
+        promptForKey,
+        read: readAccounts,
+        write: async (account) => {
+          mkdirSync(profiles, { recursive: true, mode: 0o700 });
+          saveManagedAccount(profiles, account);
+        },
+        storeKey: (account, key) => ctx.secrets.store(accountSecretKey(account.id), key),
+        signIn: accountCommands.signInAccount,
+        notify: (message) => { void vscode.window.showErrorMessage(message); },
+      });
+    } finally {
+      refreshAccounts();
+    }
+  };
+  async function manageAccounts(): Promise<void> {
+    if (managing) return;
+    managing = true;
+    try {
+      const actions = [
+        { label: "Add Account…", run: addAccountFromMenu },
+        { label: "Set API Key…", run: accountCommands.setApiKey },
+        { label: "Clear API Key…", run: accountCommands.clearApiKey },
+        { label: "Sign In to Subscription…", run: accountCommands.signIn },
+        { label: "Show Diagnostic Output", run: () => log.show() },
+      ];
+      const choice = await vscode.window.showQuickPick(actions, { placeHolder: "Manage Claude accounts" });
+      await choice?.run();
+    } catch {
+      void vscode.window.showErrorMessage("Could not complete the account action. Check the Claude SDK Copilot output and try again.");
+    } finally {
+      managing = false;
+    }
+  }
+
   ctx.subscriptions.push(
     provider,
+    vscode.commands.registerCommand("claudeSdkCopilot.manageAccounts", manageAccounts),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("claudeSdkCopilot.accounts")) {
-        accounts = readAccounts();
-        provider.refreshModels();
+        configured = readConfiguredAccounts();
+        refreshAccounts();
       }
     }),
     ctx.secrets.onDidChange(({ key }) => {
@@ -72,7 +150,7 @@ export function activate(ctx: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand("claudeSdkCopilot.manage", () => log.show()),
     vscode.commands.registerCommand("claudeSdkCopilot.refreshModels", () => {
-      provider.refreshModels();
+      refreshAccounts();
       log.info("Model list refresh requested");
     }),
     vscode.commands.registerCommand("claudeSdkCopilot.reportBug", () => reportFeedback(ctx, "bug")),

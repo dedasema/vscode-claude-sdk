@@ -20,7 +20,7 @@
       {
         "vendor": "claude-sdk-copilot",
         "displayName": "Claude SDK Copilot",
-        "managementCommand": "claudeSdkCopilot.manage"
+        "managementCommand": "claudeSdkCopilot.manageAccounts"
       }
     ],
     "viewsContainers": {
@@ -41,6 +41,11 @@
       ]
     },
     "commands": [
+      {
+        "command": "claudeSdkCopilot.manageAccounts",
+        "title": "Manage Accounts",
+        "category": "Claude SDK Copilot"
+      },
       {
         "command": "claudeSdkCopilot.manage",
         "title": "Manage Claude SDK Copilot",
