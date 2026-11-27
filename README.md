@@ -9,6 +9,8 @@ Adds Claude Opus, Sonnet, and Haiku to the GitHub Copilot Chat model picker. Thi
 3. Choose **API Key (recommended)** and enter the key in the password prompt, or explicitly choose **Claude Subscription** and finish the official login in the terminal that opens.
 4. In Copilot Chat, enable **Claude SDK Copilot** under **Manage Models…** and pick a model with your account label. To switch accounts, select another labeled model yourself.
 
+Copilot cannot nest a selector, so each model appears once with the model default and once per reasoning effort (Low, Medium, High). Pick the entry that names the effort you want; the selected entry sets the effort for that chat.
+
 The same menu lets you set or clear a key and sign in again. Menu-created profiles are stored independently in local VS Code extension storage. They do not sync across installations. Existing accounts in your User `settings.json` keep their IDs, credentials, and machine-scoped Settings Sync behavior (excluded by default). Don't put keys in `settings.json`.
 
 If you edit accounts manually, account IDs must be unique, 1–32 lowercase letters, digits or hyphens, and cannot be `default`. On Windows, avoid reserved filenames such as `con` and `nul`. Invalid entries are skipped with a warning in the **Claude SDK Copilot** output channel.
